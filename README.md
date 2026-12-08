@@ -1,26 +1,38 @@
-# Gather — Photographer Gallery
+# Gather — photographer gallery
 
-A responsive Next.js gallery experience for photographers to curate photos, share a client-facing gallery link, and let clients choose and download individual images.
+A Next.js app for photographers to create shareable client galleries. Galleries and uploaded images are stored in Supabase so the same share link and photos work on phones, tablets, and computers.
 
 ## Run locally
 
-```bash
-npm install
-npm run dev
-```
+1. Install Node.js 20+ and run `npm install`.
+2. Create a Supabase project at [supabase.com](https://supabase.com).
+3. In the Supabase SQL Editor, run the full contents of [`supabase/schema.sql`](supabase/schema.sql). This creates the gallery/photo tables and the public image bucket.
+4. Copy `.env.example` to `.env.local` and fill in the values from Supabase **Project Settings → API**:
 
-Open [http://localhost:3000](http://localhost:3000).
+   ```env
+   SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+   GALLERY_ADMIN_PASSWORD=choose-a-long-unique-password
+   # Optional; defaults to gallery-photos
+   SUPABASE_STORAGE_BUCKET=gallery-photos
+   ```
 
-## Included
+   `SUPABASE_SERVICE_ROLE_KEY` and `GALLERY_ADMIN_PASSWORD` are server secrets. Never prefix them with `NEXT_PUBLIC_` or commit their actual values.
+5. Run `npm run dev`, then open [http://localhost:3000](http://localhost:3000).
+6. Choose **New gallery**, enter your server-configured photographer password and a title, then upload photos.
 
-- Responsive gallery layout with collections, search, preview-as-client mode, and a share-link action.
-- Upload multiple images from your device; uploaded photos and selections are persisted in the browser's IndexedDB.
-- Right-click a photo (or use its visible ··· menu on touch devices) to remove it from the gallery.
-- Clients can select favorites, download photos individually, or download their selected images one by one.
-- Sample wedding photos are included as a visual starting point.
+## Using the website
 
-## Hosting and real multi-device galleries
+- A photographer creates a gallery and uploads up to 30 images per batch (25 MB max per image).
+- Use **Share gallery** to copy a permanent link like `/g/emma-james-a1b2c3`. Send that link to clients.
+- Clients can choose favorites on their current device and download single photos or all selected photos. Favorites are saved in that browser, not shared with other visitors.
+- In photographer mode, right-click a photo or open its `···` menu to remove it. Touch users have the visible menu.
+- Gallery metadata, photos, and deletions are stored in Supabase and visible from any device.
 
-Deploy the Next.js app to Vercel for straightforward hosting. The current build is a front-end prototype: uploads and selections are stored only in the current browser, so they do **not** sync to another device or another client yet. The share action copies a gallery URL, but a production client-sharing workflow needs a server-side database and object storage (for example Supabase Storage + Postgres, or Vercel Blob + a database), authentication/authorization, and gallery-specific routes. Configure those services before using it for private client delivery. Do not treat the demo gallery URL as access-controlled.
+## Deploy to Vercel
 
-Uploaded images are kept in the browser's IndexedDB; clear site data to remove them. Demo photos load from Unsplash.
+Import this GitHub repository into Vercel. Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `GALLERY_ADMIN_PASSWORD` as server environment variables for Production (and Preview if desired), then deploy. Keep the Supabase bucket public for public client download links. The API handles image downloads as attachments. Do not use the service-role key in browser code.
+
+## Security and production notes
+
+This starter has one shared photographer password (configured as `GALLERY_ADMIN_PASSWORD`) rather than individual user accounts. Protect the password and use HTTPS. Anyone who has a gallery URL can view and download its photos; the gallery URL is a bearer link, not an access code. For confidential delivery, add per-gallery passwords or user authentication before sharing. Add rate limiting and server-side request size limits at the hosting layer for a public production deployment. Supabase service-role access bypasses database row-level security and is only used in Next.js server routes.
